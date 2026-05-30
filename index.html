@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<title>J.A.R.V.I.S</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #000;
+  color: #00d4ff;
+  font-family: 'Share Tech Mono', monospace;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px 10px;
+  border-bottom: 1px solid #003a4f;
+  flex-shrink: 0;
+}
+.hud-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 4px;
+}
+.hud-status {
+  font-size: 10px;
+  color: #00ff9d;
+  letter-spacing: 2px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.status-dot {
+  width: 6px; height: 6px;
+  background: #00ff9d;
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.arc-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 0 6px;
+  flex-shrink: 0;
+}
+.reactor-ring {
+  width: 90px; height: 90px;
+  border-radius: 50%;
+  border: 2px solid #00d4ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  animation: spin 8s linear infinite;
+}
+.reactor-ring::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 1px solid #0088aa55;
+  animation: spin-rev 4s linear infinite;
+}
+.reactor-ring::after {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed #00d4ff33;
+  animation: spin 2s linear infinite;
+}
+.reactor-core {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #44eeff, #0055aa);
+  box-shadow: 0 0 20px #00d4ff, 0 0 40px #00d4ff55;
+  animation: core-pulse 2s ease-in-out infinite;
+  z-index: 1;
+}
+@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes spin-rev { from{transform:rotate(0deg)} to{transform:rotate(-360deg)} }
+@keyframes core-pulse {
+  0%,100%{box-shadow:0 0 20px #00d4ff,0 0 40px #00d4ff55}
+  50%{box-shadow:0 0 40px #00d4ff,0 0 80px #00d4ff44}
+}
+.reactor-ring.listening { border-color:#ff4444; animation:spin 2s linear infinite; }
+.reactor-ring.listening .reactor-core {
+  background:radial-gradient(circle at 40% 40%,#ff6666,#aa0000);
+  box-shadow:0 0 20px #ff4444,0 0 40px #ff444455;
+}
+.reactor-ring.speaking { border-color:#00ff9d; animation:spin 3s linear infinite; }
+.reactor-ring.speaking .reactor-core {
+  background:radial-gradient(circle at 40% 40%,#44ffbb,#006644);
+  box-shadow:0 0 20px #00ff9d,0 0 40px #00ff9d55;
+}
+.reactor-ring.thinking { border-color:#ffcc44; animation:spin 1s linear infinite; }
+.reactor-ring.thinking .reactor-core {
+  background:radial-gradient(circle at 40% 40%,#ffee88,#aa6600);
+  box-shadow:0 0 20px #ffcc44,0 0 40px #ffcc4455;
+}
+.mode-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #00d4ff55;
+  margin-top: 6px;
+  min-height: 14px;
+  transition: color 0.3s;
+}
+.hud-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid #003a4f22;
+  border-bottom: 1px solid #003a4f;
+  flex-shrink: 0;
+}
+.stat { padding: 5px 8px; text-align: center; border-right: 1px solid #003a4f22; }
+.stat:last-child { border-right: none; }
+.stat-label { font-size: 8px; color: #00d4ff44; letter-spacing: 1px; }
+.stat-value { font-size: 11px; color: #00d4ff; font-weight: bold; }
+.chat-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #003a4f #000;
+}
+.chat-area::-webkit-scrollbar { width: 3px; }
+.chat-area::-webkit-scrollbar-thumb { background: #003a4f; }
+.msg {
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  animation: fade-in 0.3s ease;
+}
+@keyframes fade-in { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+.msg-user {
+  align-self: flex-end;
+  background: #001a2e;
+  border: 1px solid #00d4ff44;
+  color: #a0e8ff;
+  border-radius: 4px 4px 0 4px;
+}
+.msg-jarvis {
+  align-self: flex-start;
+  background: #001e0e;
+  border: 1px solid #00ff9d44;
+  color: #80ffc4;
+  border-radius: 4px 4px 4px 0;
+}
+.sender { font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:2px; margin-bottom:4px; }
+.msg-jarvis .sender { color: #00ff9d; }
+.msg-user .sender { color: #00d4ff88; text-align: right; }
+.typing {
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px;
+  align-self: flex-start;
+  background: #001e0e;
+  border: 1px solid #00ff9d22;
+  border-radius: 4px 4px 4px 0;
+}
+.typing span {
+  width: 6px; height: 6px;
+  background: #00ff9d;
+  border-radius: 50%;
+  animation: bounce 1s infinite;
+}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-5px);opacity:1}}
+.bottom-area { flex-shrink:0; border-top:1px solid #003a4f; }
+.input-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 10px 14px 14px;
+}
+.input-field {
+  flex: 1;
+  background: #001220;
+  border: 1px solid #00d4ff33;
+  color: #00d4ff;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  padding: 9px 11px;
+  border-radius: 4px;
+  resize: none;
+  outline: none;
+  min-height: 38px;
+  max-height: 80px;
+}
+.input-field::placeholder { color: #00d4ff33; }
+.input-field:focus { border-color: #00d4ff88; }
+.btn {
+  background: #001e30;
+  border: 1px solid #00d4ff55;
+  color: #00d4ff;
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  padding: 0 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  height: 38px;
+  transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn:hover:not(:disabled){background:#002a40;border-color:#00d4ff}
+.btn-mic {
+  border-color: #00ff9d55;
+  color: #00ff9d;
+  font-size: 18px;
+  width: 38px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-mic:hover:not(:disabled){background:#001e10;border-color:#00ff9d}
+.btn-mic.active{background:#1a0000;border-color:#ff4444;color:#ff4444}
+.scan-line {
+  position: fixed;
+  top:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,#00d4ff22,transparent);
+  animation:scan 5s linear infinite;
+  pointer-events:none;
+}
+@keyframes scan{from{top:0}to{top:100vh}}
+
+/* API KEY SETUP MODAL */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: #000000ee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+.modal {
+  background: #000d1a;
+  border: 1px solid #00d4ff44;
+  border-radius: 8px;
+  padding: 24px 20px;
+  width: 100%;
+  max-width: 340px;
+}
+.modal-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 14px;
+  color: #00d4ff;
+  letter-spacing: 3px;
+  margin-bottom: 8px;
+}
+.modal-sub {
+  font-size: 11px;
+  color: #00d4ff66;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+.modal-sub a { color: #00d4ff; }
+.modal-input {
+  width: 100%;
+  background: #001220;
+  border: 1px solid #00d4ff33;
+  color: #00d4ff;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  outline: none;
+  margin-bottom: 12px;
+}
+.modal-input::placeholder { color: #00d4ff33; }
+.modal-input:focus { border-color: #00d4ff88; }
+.modal-btn {
+  width: 100%;
+  background: #001e30;
+  border: 1px solid #00d4ff55;
+  color: #00d4ff;
+  font-family: 'Orbitron', monospace;
+  font-size: 11px;
+  padding: 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  letter-spacing: 2px;
+}
+.modal-btn:active { transform: scale(0.98); }
+</style>
+</head>
+<body>
+
+<div class="scan-line"></div>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title">API KURULUMU</div>
+    <div class="modal-sub">
+      Google AI Studio'dan ücretsiz API anahtarı al:<br>
+      <a href="https://aistudio.google.com/apikey" target="_blank">→ aistudio.google.com/apikey</a><br><br>
+      Anahtarını aşağıya yapıştır:
+    </div>
+    <input class="modal-input" id="api-input" type="password" placeholder="AIza... yapıştır">
+    <button class="modal-btn" onclick="saveKey()">JARVIS'İ BAŞLAT</button>
+  </div>
+</div>
+
+<div class="hud-top">
+  <div class="hud-title">J.A.R.V.I.S</div>
+  <div class="hud-status"><div class="status-dot"></div>ONLINE</div>
+</div>
+
+<div class="arc-section">
+  <div class="reactor-ring" id="reactor">
+    <div class="reactor-core"></div>
+  </div>
+  <div class="mode-label" id="mode-label">BEKLİYOR</div>
+</div>
+
+<div class="hud-stats">
+  <div class="stat">
+    <div class="stat-label">SİSTEM</div>
+    <div class="stat-value">100%</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">MESAJ</div>
+    <div class="stat-value" id="stat-msg">0</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">DURUM</div>
+    <div class="stat-value" style="color:#00ff9d" id="stat-dur">AKTİF</div>
+  </div>
+</div>
+
+<div class="chat-area" id="chat"></div>
+
+<div class="bottom-area">
+  <div class="input-row">
+    <textarea class="input-field" id="input" placeholder="Komutunuzu girin..." rows="1"></textarea>
+    <button class="btn btn-mic" id="mic-btn" title="Sesli Komut" onclick="toggleVoice()">🎤</button>
+    <button class="btn" id="send-btn" onclick="sendMessage()">GÖNDER</button>
+  </div>
+</div>
+
+<script>
+let API_KEY = localStorage.getItem('jarvis_key') || '';
+const chat = document.getElementById('chat');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('send-btn');
+const micBtn = document.getElementById('mic-btn');
+const reactor = document.getElementById('reactor');
+const modeLabel = document.getElementById('mode-label');
+const statMsg = document.getElementById('stat-msg');
+const statDur = document.getElementById('stat-dur');
+const modal = document.getElementById('modal');
+let msgCount = 0;
+const history = [];
+let recognition = null;
+let isListening = false;
+const synth = window.speechSynthesis;
+
+const SYSTEM = `Sen JARVIS'sin — Iron Man filmlerindeki gibi gelişmiş bir yapay zeka asistanısın. Türkçe konuş. Kısa, net ve zekice cevap ver. Her yanıtın başına kullanıcıya "Bay Stark," diye hitap et. Yanıtları 2-3 cümleyle kısa tut. Teknik, zeki ve biraz resmi bir ton kullan.`;
+
+function saveKey() {
+  const key = document.getElementById('api-input').value.trim();
+  if (!key.startsWith('AIza')) { alert('Geçersiz anahtar! AIza... ile başlamalı.'); return; }
+  API_KEY = key;
+  localStorage.setItem('jarvis_key', key);
+  modal.style.display = 'none';
+  init();
+}
+
+function setMode(mode) {
+  reactor.className = 'reactor-ring' + (mode !== 'idle' ? ' ' + mode : '');
+  const labels = { listening:'DİNLİYOR...', speaking:'KONUŞUYOR...', thinking:'İŞLİYOR...', idle:'BEKLİYOR' };
+  const colors = { listening:'#ff6644', speaking:'#00ff9d', thinking:'#ffcc44', idle:'#00d4ff55' };
+  const statLabels = { listening:'DİNLİYOR', speaking:'KONUŞUYOR', thinking:'İŞLİYOR', idle:'AKTİF' };
+  modeLabel.textContent = labels[mode] || 'BEKLİYOR';
+  modeLabel.style.color = colors[mode] || '#00d4ff55';
+  statDur.textContent = statLabels[mode] || 'AKTİF';
+  statDur.style.color = mode === 'idle' ? '#00ff9d' : colors[mode];
+}
+
+function addMsg(text, role) {
+  const wrap = document.createElement('div');
+  wrap.className = role === 'user' ? 'msg msg-user' : 'msg msg-jarvis';
+  const sender = document.createElement('div');
+  sender.className = 'sender';
+  sender.textContent = role === 'user' ? 'SİZ' : 'J.A.R.V.I.S';
+  const content = document.createElement('div');
+  content.textContent = text;
+  wrap.appendChild(sender);
+  wrap.appendChild(content);
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+  msgCount++;
+  statMsg.textContent = msgCount;
+}
+
+function showTyping() {
+  const t = document.createElement('div');
+  t.className = 'typing'; t.id = 'typing';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  chat.appendChild(t);
+  chat.scrollTop = chat.scrollHeight;
+}
+function removeTyping() { const t = document.getElementById('typing'); if(t) t.remove(); }
+
+function speak(text) {
+  if (!synth) return;
+  synth.cancel();
+  const cleaned = text.replace(/Bay Stark,?\s*/i, '').trim();
+  const utt = new SpeechSynthesisUtterance(cleaned);
+  utt.lang = 'tr-TR';
+  utt.rate = 0.92;
+  utt.pitch = 0.8;
+  const voices = synth.getVoices();
+  const trVoice = voices.find(v => v.lang.startsWith('tr'));
+  if (trVoice) utt.voice = trVoice;
+  setMode('speaking');
+  utt.onend = () => setMode('idle');
+  utt.onerror = () => setMode('idle');
+  synth.speak(utt);
+}
+
+async function sendMessage(text) {
+  const msg = text || inputEl.value.trim();
+  if (!msg) return;
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+  sendBtn.disabled = true;
+  addMsg(msg, 'user');
+  history.push({ role: 'user', parts: [{ text: msg }] });
+  setMode('thinking');
+  showTyping();
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SYSTEM }] },
+          contents: history
+        })
+      }
+    );
+    const data = await res.json();
+    removeTyping();
+    if (data.error) {
+      const errMsg = data.error.message || 'API hatası.';
+      addMsg('Hata: ' + errMsg, 'jarvis');
+      setMode('idle');
+      sendBtn.disabled = false;
+      return;
+    }
+    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sistem yanıt veremedi.';
+    addMsg(reply, 'jarvis');
+    history.push({ role: 'model', parts: [{ text: reply }] });
+    speak(reply);
+  } catch(e) {
+    removeTyping();
+    setMode('idle');
+    addMsg('Bağlantı hatası. İnternet bağlantınızı kontrol edin.', 'jarvis');
+  }
+  sendBtn.disabled = false;
+}
+
+function setupVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { micBtn.disabled = true; micBtn.title = 'Tarayıcınız ses tanımıyor'; return; }
+  recognition = new SR();
+  recognition.lang = 'tr-TR';
+  recognition.interimResults = false;
+  recognition.onresult = (e) => {
+    const t = e.results[0][0].transcript;
+    stopListening();
+    sendMessage(t);
+  };
+  recognition.onerror = () => stopListening();
+  recognition.onend = () => { if(isListening) stopListening(); };
+}
+
+function toggleVoice() {
+  if (isListening) stopListening();
+  else startListening();
+}
+function startListening() {
+  if (!recognition) return;
+  synth && synth.cancel();
+  isListening = true;
+  micBtn.classList.add('active');
+  micBtn.textContent = '⏹';
+  setMode('listening');
+  recognition.start();
+}
+function stopListening() {
+  isListening = false;
+  micBtn.classList.remove('active');
+  micBtn.textContent = '🎤';
+  setMode('idle');
+  try { recognition.stop(); } catch(e) {}
+}
+
+inputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 80) + 'px';
+});
+
+synth && synth.getVoices();
+setupVoice();
+
+function init() {
+  const welcome = 'Sistemler aktif. Sesli komut için mikrofon butonuna basın.';
+  addMsg(welcome, 'jarvis');
+  history.push({ role: 'model', parts: [{ text: welcome }] });
+  speak(welcome);
+}
+
+if (API_KEY) {
+  modal.style.display = 'none';
+  init();
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
